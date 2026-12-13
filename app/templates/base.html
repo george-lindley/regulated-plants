@@ -52,23 +52,22 @@
                     <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('about.index') }}">About</a>
                     </li>
-                    {% if account_logged_in %}
-                        {% if account_is_admin %}
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('admin.accounts', status='pending') }}">Admin</a>
-                            </li>
-                        {% endif %}
-                        <li class="nav-item navbar-text researcher-email">
-                            {{ account_email }}
-                        </li>
+                </ul>
+                {% if account_logged_in %}
+                <ul class="navbar-nav">
+                    {% if account_is_admin %}
                         <li class="nav-item">
-                            <form action="{{ url_for('auth.logout') }}" method="post" class="nav-logout-form">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit" class="nav-link nav-button">Log out</button>
-                            </form>
+                            <a class="nav-link" href="{{ url_for('admin.accounts', status='pending') }}">Admin</a>
                         </li>
                     {% endif %}
+                    <li class="nav-item">
+                        <form action="{{ url_for('auth.logout') }}" method="post" class="nav-logout-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="nav-link nav-button" title="Signed in as {{ account_email }}">Log out</button>
+                        </form>
+                    </li>
                 </ul>
+                {% endif %}
             </div>
         </div>
     </nav>
