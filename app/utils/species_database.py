@@ -1,3 +1,5 @@
+import hashlib
+import re
 from typing import Dict, List
 from app.utils.database_base import DatabaseBase
 from app.utils.species_slug import species_slug
@@ -31,6 +33,22 @@ class SpeciesDatabase(DatabaseBase):
             return fallback
         parts = [part.strip() for part in raw.split(",") if part.strip()]
         return parts[0] if parts else (fallback or raw)
+
+    @staticmethod
+    def _other_common_names(value: str, primary: str) -> List[str]:
+        """Every common name after the primary one, dropping spelling variants
+        that differ only in case, hyphens or spaces ("Rosary-Pea" / "Rosary Pea")."""
+        def key(name):
+            return re.sub(r"[\s\-]+", "", name.casefold())
+
+        seen = {key(primary)} if primary else set()
+        names = []
+        for part in (value or "").split(","):
+            name = part.strip()
+            if name and key(name) not in seen and not name.lower().startswith("no english common name"):
+                seen.add(key(name))
+                names.append(name)
+        return names
 
     def get_all_weeds(self) -> List[Dict]:
         conn = self.get_connection()
@@ -145,7 +163,9 @@ class SpeciesDatabase(DatabaseBase):
                     p.lifespan_final,
                     p.habitat_final,
                     p.woodiness_final,
-                    p.taxon_level
+                    p.aquatic_type,
+                    p.taxon_level,
+                    p.english_name AS english_names
                 FROM plants p
                 WHERE p.species_id = ?
                   AND (p.has_current_regulation = 1 OR ? = 0)
@@ -159,6 +179,12 @@ class SpeciesDatabase(DatabaseBase):
             result["common_name"] = self._primary_common_name(
                 result.get("common_name"),
                 result.get("canonical_name"),
+            )
+            # The sheets' placeholder for "none": not a name.
+            if result["common_name"].lower().startswith("no english common name"):
+                result["common_name"] = result.get("canonical_name")
+            result["other_common_names"] = self._other_common_names(
+                result.pop("english_names", None), result["common_name"]
             )
             result["slug"] = species_slug(result.get("canonical_name"))
             return result
@@ -240,6 +266,37 @@ class SpeciesDatabase(DatabaseBase):
             ]
         finally:
             conn.close()
+
+    def get_family_species(self, species_id: str, family_name: str, exclude_names=(), limit: int = 12) -> List[Dict]:
+        """Other regulated entries in the same family, for internal links.
+
+        Large families (Asteraceae has ~290 entries) are sampled with an order
+        seeded by this species, so each page links to a different, stable set
+        and every species page gets linked from somewhere.
+        """
+        if not family_name:
+            return []
+        conn = self.get_connection()
+        try:
+            rows = conn.execute(
+                """
+                SELECT p.canonical_name
+                FROM plants p
+                WHERE p.family_name = ?
+                  AND p.species_id != ?
+                  AND p.has_current_regulation = 1
+                """,
+                (family_name, species_id),
+            ).fetchall()
+        finally:
+            conn.close()
+        excluded = set(exclude_names)
+        names = [row["canonical_name"] for row in rows if row["canonical_name"] not in excluded]
+        names.sort(key=lambda name: hashlib.md5(f"{species_id}:{name}".encode()).hexdigest())
+        return sorted(
+            ({"canonical_name": name, "slug": species_slug(name)} for name in names[:limit]),
+            key=lambda item: item["canonical_name"],
+        )
 
     def get_gbif_keys(self, species_id: str) -> Dict:
         """GBIF Catalogue of Life identifiers for one species row, for the photo gallery."""

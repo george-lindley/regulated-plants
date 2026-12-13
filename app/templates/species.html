@@ -24,10 +24,18 @@
 
 {% block content %}
 {% if species %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb species-breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('home.index') }}">Home</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('species.index') }}">Species</a></li>
+        <li class="breadcrumb-item active" aria-current="page"><em>{{ species.canonical_name }}</em></li>
+    </ol>
+</nav>
 <h1 class="page-title"><em>{{ species.canonical_name }}</em></h1>
 <p class="lead">
     {% if species.common_name and species.common_name != species.canonical_name %}{{ species.common_name }} &middot; {% endif %}{{ species.family_name or 'Family not available' }}
 </p>
+<p class="species-summary">{{ species_summary }}</p>
 {% else %}
 <h1 class="page-title">Species Search</h1>
 <p class="lead">
@@ -54,31 +62,38 @@
 <div class="row mt-4">
     <div class="col-12">
         <div id="results" class="results-container species-results{% if not species %} d-none{% endif %}">
-            <section id="speciesGallery" class="species-gallery d-none" aria-labelledby="speciesGalleryHeading">
+            <section id="speciesGallery" class="species-gallery{% if not initial_photos %} d-none{% endif %}" aria-labelledby="speciesGalleryHeading">
                 <div class="species-gallery-head">
-                    <h4 id="speciesGalleryHeading" class="species-card-title mb-0">Photographs</h4>
+                    <h2 id="speciesGalleryHeading" class="species-card-title mb-0">Photographs</h2>
                     <p class="species-gallery-source mb-0">
                         Occurrence images via <a href="https://www.gbif.org/" target="_blank" rel="noopener">GBIF</a>
                     </p>
                 </div>
-                <div id="speciesGalleryGrid" class="species-gallery-grid" role="list">
-                    <!-- Tiles inserted by species_search.js -->
+                <div id="speciesGalleryGrid" class="species-gallery-grid{% if initial_photos|length == 5 %} is-featured{% endif %}" role="list">
+                    {# Rendered here for search engines; species_search.js rebuilds them with click-to-enlarge. #}
+                    {% for photo in initial_photos or [] %}
+                    <button type="button" class="species-photo" role="listitem">
+                        <img src="{{ photo.thumbnail_url }}" alt="{{ photo.alt }}" loading="lazy" decoding="async">
+                        <span class="species-photo-caption">{{ photo.creator }} <span class="licence">{{ photo.licence }}</span></span>
+                    </button>
+                    {% endfor %}
                 </div>
             </section>
 
             <div class="scientific-details">
                 <div class="species-detail-grid">
                     <section class="species-card">
-                        <h4 class="species-card-title">Names</h4>
+                        <h2 class="species-card-title">Names</h2>
                         <p><strong>Common Name: </strong><span id="weedTitle">{{ species.common_name if species }}</span></p>
                         <p><strong>Scientific Name: </strong><em id="weedCanonicalName">{{ species.canonical_name if species }}</em></p>
+                        <p id="otherCommonNamesSection" class="{% if not other_common_names %}d-none{% endif %}"><strong>Other Common Names: </strong><span id="weedOtherCommonNames">{{ (other_common_names or [])|join(', ') }}</span></p>
                         <p id="synonymsSection" class="{% if not synonyms_preview %}d-none{% endif %}"><strong>Scientific Name Synonyms: </strong><em id="weedSynonyms">{{ synonyms_preview }}</em></p>
                         <p><strong>Family Name: </strong><span id="weedFamily">{{ (species.family_name or 'Not available') if species }}</span></p>
                         <p><strong>More Information: </strong><a id="gbifLink" href="{{ 'https://www.gbif.org/species/' ~ species.taxon_id if species and species.taxon_id else 'https://www.gbif.org/' }}" target="_blank" rel="noopener">View on GBIF</a></p>
                     </section>
 
                     <section class="species-card">
-                        <h4 class="species-card-title">Traits</h4>
+                        <h2 class="species-card-title">Traits</h2>
                         <p><strong>Life Form: </strong><span id="weedLifeform">{{ traits['Life Form'] if species }}</span></p>
                         <p><strong>Lifespan: </strong><span id="weedLifespan">{{ traits['Lifespan'] if species }}</span></p>
                         <p><strong>Habitat: </strong><span id="weedHabitat">{{ traits['Habitat'] if species }}</span></p>
@@ -87,7 +102,7 @@
                 </div>
             </div>
             
-            <h4 id="regulationHeading">Regulation summary</h4>
+            <h2 id="regulationHeading">Regulation summary</h2>
             <div id="statesList"
                  class="list-group"
                  data-researcher-login-url="{{ url_for('auth.signup') }}"
@@ -106,9 +121,20 @@
 
             {% if related_species %}
             <section class="species-related" aria-labelledby="relatedHeading">
-                <h4 id="relatedHeading">Other regulated plants in <em>{{ species.canonical_name.split(' ')[0] }}</em></h4>
+                <h2 id="relatedHeading">Other regulated plants in <em>{{ species.canonical_name.split(' ')[0] }}</em></h2>
                 <ul class="species-related-list">
                     {% for item in related_species %}
+                    <li><a href="{{ url_for('species.detail', slug=item.slug) }}"><em>{{ item.canonical_name }}</em></a></li>
+                    {% endfor %}
+                </ul>
+            </section>
+            {% endif %}
+
+            {% if family_species %}
+            <section class="species-related" aria-labelledby="familyRelatedHeading">
+                <h2 id="familyRelatedHeading">More regulated plants in {{ species.family_name }}</h2>
+                <ul class="species-related-list">
+                    {% for item in family_species %}
                     <li><a href="{{ url_for('species.detail', slug=item.slug) }}"><em>{{ item.canonical_name }}</em></a></li>
                     {% endfor %}
                 </ul>
@@ -137,6 +163,7 @@
 {% block extra_js %}
 {% if species %}
 <script id="initialSpecies" type="application/json">{{ species|tojson }}</script>
+<script id="initialPhotos" type="application/json">{{ {'species_id': species.species_id, 'photos': initial_photos or []}|tojson }}</script>
 {% endif %}
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="{{ url_for('static', filename='js/species_search.js') }}"></script>

@@ -115,11 +115,16 @@ document.addEventListener('DOMContentLoaded', function () {
         return normalized;
     }
 
-    function formatTraitValue(value) {
-        const raw = String(value || '').trim();
-        if (!raw) return 'Not Available';
+    // Server-side twin: _format_trait() and _TRAIT_CODES in views.py.
+    const TRAIT_CODES = { 'H': 'Herbaceous', 'W': 'Woody', 'H/W': 'Herbaceous or Woody' };
+    const MISSING_TRAIT = new Set(['', 'NA', 'N/A', 'NAN', 'NONE']);
 
-        // Preserve short all-caps codes (e.g., "W").
+    function formatTraitValue(value) {
+        const raw = String(value || '').trim().replace(/_/g, ' ');
+        if (MISSING_TRAIT.has(raw.toUpperCase())) return 'Not Available';
+        if (TRAIT_CODES[raw.toUpperCase()]) return TRAIT_CODES[raw.toUpperCase()];
+
+        // Preserve other short all-caps codes.
         if (raw === raw.toUpperCase() && raw.length <= 4) return raw;
 
         return raw
@@ -133,6 +138,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // Guards against a slow gallery response landing after the user has already
     // moved on to a different species.
     let galleryRequestToken = 0;
+    const initialPhotosEl = document.getElementById('initialPhotos');
+    const initialPhotos = initialPhotosEl ? JSON.parse(initialPhotosEl.textContent) : null;
 
     function openPhotoModal(photo, speciesName) {
         const modalElement = document.getElementById('speciesPhotoModal');
@@ -175,7 +182,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const image = document.createElement('img');
         image.src = photo.thumbnail_url;
-        image.alt = speciesName ? `Photograph of ${speciesName}` : 'Species photograph';
+        image.alt = photo.alt || (speciesName ? `Photograph of ${speciesName}` : 'Species photograph');
         image.loading = 'lazy';
         image.decoding = 'async';
         // GBIF's image cache occasionally cannot resolve a source image; drop the
@@ -213,6 +220,14 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!speciesId) return;
 
         const token = ++galleryRequestToken;
+
+        // Photos fetched while the server rendered this page: reuse them.
+        if (initialPhotos && initialPhotos.species_id === speciesId && initialPhotos.photos.length) {
+            initialPhotos.photos.forEach(photo => grid.appendChild(buildPhotoTile(photo, speciesName)));
+            grid.classList.toggle('is-featured', initialPhotos.photos.length === 5);
+            gallery.classList.remove('d-none');
+            return;
+        }
 
         fetch(`/species/api/photos/by-species-id/${encodeURIComponent(speciesId)}`)
             .then(response => (response.ok ? response.json() : { photos: [] }))
@@ -314,14 +329,21 @@ document.addEventListener('DOMContentLoaded', function () {
         const synonymsSection = document.getElementById('synonymsSection');
         const weedSynonyms = document.getElementById('weedSynonyms');
 
-        if (selectedWeed.synonyms && selectedWeed.synonyms.trim() !== '') {
-            const allSynonyms = selectedWeed.synonyms.split(',');
-            const truncatedSynonyms = allSynonyms.length > 3
-                ? allSynonyms.slice(0, 3).join(', ')
-                : selectedWeed.synonyms;
+        // Hybrids inherit their parent's synonyms and common names in the data.
+        const isHybrid = selectedWeed.taxon_level === 'hybrid';
 
-            weedSynonyms.textContent = truncatedSynonyms;
-            synonymsSection.classList.remove('d-none');
+        const otherNamesSection = document.getElementById('otherCommonNamesSection');
+        const otherNames = isHybrid ? [] : (selectedWeed.other_common_names || []);
+        document.getElementById('weedOtherCommonNames').textContent = otherNames.join(', ');
+        otherNamesSection.classList.toggle('d-none', otherNames.length === 0);
+
+        if (!isHybrid && selectedWeed.synonyms && selectedWeed.synonyms.trim() !== '') {
+            const canonical = String(selectedWeed.canonical_name || '').toLowerCase();
+            const allSynonyms = selectedWeed.synonyms.split(',')
+                .map(name => name.trim())
+                .filter(name => name && name.toLowerCase() !== canonical);
+            weedSynonyms.textContent = allSynonyms.slice(0, 3).join(', ');
+            synonymsSection.classList.toggle('d-none', allSynonyms.length === 0);
         } else {
             synonymsSection.classList.add('d-none');
         }
@@ -460,7 +482,9 @@ document.addEventListener('DOMContentLoaded', function () {
             lifeform_final: weedData.lifeform_final,
             lifespan_final: weedData.lifespan_final,
             habitat_final: weedData.habitat_final,
-            woodiness_final: weedData.woodiness_final
+            woodiness_final: weedData.woodiness_final,
+            taxon_level: weedData.taxon_level,
+            other_common_names: weedData.other_common_names || []
         };
 
         const newOption = new Option(formattedData.text, formattedData.id, true, true);

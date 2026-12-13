@@ -59,6 +59,7 @@
    color: var(--unu-blue);
 }
 
+.species-results h2,
 .species-results h4 {
    color: var(--text-dark);
    font-weight: 600;
@@ -256,4 +257,21 @@
       grid-column: span 2;
       grid-row: span 1;
    }
+}
+
+.species-breadcrumb {
+   font-size: 0.875rem;
+   margin-top: 1.25rem;
+   margin-bottom: 0.75rem;
+}
+
+.species-breadcrumb a {
+   color: var(--unu-blue);
+}
+
+.species-summary {
+   max-width: 48rem;
+   color: var(--text-medium);
+   line-height: 1.6;
+   margin-bottom: 1.5rem;
 }

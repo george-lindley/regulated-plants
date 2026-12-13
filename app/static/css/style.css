@@ -528,7 +528,7 @@ textarea.form-control {
    NAVIGATION
    ======================================== */
 .navbar {
-   background-color: #212529;
+   background-color: var(--unu-blue);
    width: 100%;
 }
 

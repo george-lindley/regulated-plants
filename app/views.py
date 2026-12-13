@@ -6,6 +6,7 @@ import re
 import requests as http_requests
 from flask import Blueprint, render_template, jsonify, current_app, request, flash, url_for, redirect, send_from_directory, abort
 from werkzeug.utils import safe_join
+from markupsafe import Markup
 
 from app import limiter, recaptcha
 from app.auth_helpers import account_logged_in
@@ -377,32 +378,216 @@ def detail(slug: str):
         return render_template("species.html", species=None, missing_slug=slug), 404
 
     canonical_url = f"{current_app.config['SITE_URL']}{url_for('species.detail', slug=slug)}"
-    synonyms = [name.strip() for name in (found.get("synonyms") or "").split(",") if name.strip()]
+    is_hybrid = found.get("taxon_level") == "hybrid"
+    # Hybrids inherit their parent's synonyms and common names in the data,
+    # so none of those describe the hybrid itself.
+    synonyms = [] if is_hybrid else [
+        name.strip()
+        for name in (found.get("synonyms") or "").split(",")
+        # Some rows list the accepted name among its own synonyms.
+        if name.strip() and name.strip().casefold() != found["canonical_name"].casefold()
+    ]
+    other_common_names = [] if is_hybrid else found.get("other_common_names", [])
+    jurisdiction_count = _jurisdiction_count(species_db.get_states_by_species_id(found["species_id"]))
+    related_species = species_db.get_related_species(found["species_id"], found["canonical_name"])
+    family_species = species_db.get_family_species(
+        found["species_id"],
+        found.get("family_name"),
+        exclude_names=[item["canonical_name"] for item in related_species],
+    )
+    photos = _initial_species_photos(found)
     return render_template(
         "species.html",
         species=found,
         canonical_url=canonical_url,
         synonyms_preview=", ".join(synonyms[:3]),
+        other_common_names=other_common_names,
         traits={
             "Life Form": _format_trait(found.get("lifeform_final")),
             "Lifespan": _format_trait(found.get("lifespan_final")),
             "Habitat": _format_trait(found.get("habitat_final")),
             "Woodiness": _format_trait(found.get("woodiness_final")),
         },
-        jurisdiction_count=_jurisdiction_count(species_db.get_states_by_species_id(found["species_id"])),
-        related_species=species_db.get_related_species(found["species_id"], found["canonical_name"]),
-        structured_data=_species_structured_data(found, synonyms, canonical_url),
+        species_summary=_species_summary(found, synonyms, other_common_names, jurisdiction_count),
+        jurisdiction_count=jurisdiction_count,
+        related_species=related_species,
+        family_species=family_species,
+        initial_photos=photos,
+        structured_data=[
+            _species_structured_data(found, synonyms, canonical_url),
+            _species_breadcrumb_data(found, canonical_url),
+        ],
     )
+
+
+# Trait codes the researchers' sheets use, spelled out for readers.
+_TRAIT_CODES = {"H": "Herbaceous", "W": "Woody", "H/W": "Herbaceous or Woody"}
+_MISSING_TRAIT = {"", "NA", "N/A", "NAN", "NONE"}
 
 
 def _format_trait(value) -> str:
     """Server-side twin of formatTraitValue() in species_search.js."""
-    raw = str(value or "").strip()
-    if not raw:
+    raw = str(value or "").strip().replace("_", " ")
+    if raw.upper() in _MISSING_TRAIT:
         return "Not Available"
+    if raw.upper() in _TRAIT_CODES:
+        return _TRAIT_CODES[raw.upper()]
     if raw == raw.upper() and len(raw) <= 4:
         return raw
     return re.sub(r"(^|[\s\-/,(])([a-z])", lambda m: m.group(1) + m.group(2).upper(), raw.lower())
+
+
+def _trait_values(value) -> list:
+    """Split a multi-valued trait ("shrub, tree") into clean lower-case parts."""
+    raw = str(value or "").strip().replace("_", "-")
+    if raw.upper() in _MISSING_TRAIT:
+        return []
+    return [part.strip().lower() for part in raw.split(",") if part.strip()]
+
+
+def _join_or(words: list) -> str:
+    words = [w for w in words if w]
+    if len(words) <= 1:
+        return "".join(words)
+    return ", ".join(words[:-1]) + " or " + words[-1]
+
+
+def _join_and(words: list) -> str:
+    words = list(words)
+    if len(words) <= 1:
+        return "".join(words)
+    return ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def _with_article(phrase: str) -> str:
+    return ("an " if phrase[:1].lower() in "aeiou" else "a ") + phrase
+
+
+_LIFEFORM_NOUNS = {
+    "forb/herb": "herb",
+    "herb": "herb",
+    "graminoid": "grass or grass-like plant",
+    "shrub": "shrub",
+    "tree": "tree",
+    "vine": "vine",
+}
+_WOODINESS_ADJECTIVES = {"h": "herbaceous", "w": "woody", "h/w": "herbaceous or woody"}
+_LIFESPAN_WORDS = {"annual": "annual", "biennial": "biennial", "pluriennial": "perennial"}
+_AQUATIC_TYPES = {"emergent", "submerged", "free-floating", "floating-leaved"}
+
+
+def _species_summary(found: dict, synonyms: list, other_common_names: list, jurisdiction_count: int):
+    """A few plain sentences describing the species, written from its data.
+
+    Shows only what the page already shows (names, family, traits and the
+    jurisdiction *count*): never which jurisdictions regulate it.
+    """
+    name = Markup("<em>%s</em>") % found["canonical_name"]
+    family = found.get("family_name")
+    in_family = Markup(" in the family %s") % family if family else ""
+    level = found.get("taxon_level")
+    sentences = []
+
+    if level == "genus":
+        sentences.append(Markup("%s is a genus of plants%s. This entry covers regulations that list the genus as a whole.") % (name, in_family))
+    elif level == "hybrid":
+        sentences.append(Markup("%s is a hybrid plant%s.") % (name, in_family))
+    else:
+        nouns = list(dict.fromkeys(_LIFEFORM_NOUNS[v] for v in _trait_values(found.get("lifeform_final")) if v in _LIFEFORM_NOUNS))
+        adjective = _WOODINESS_ADJECTIVES.get(str(found.get("woodiness_final") or "").strip().lower(), "")
+        if adjective == "herbaceous or woody":
+            adjective = ""  # true of nearly everything; reads badly in a sentence
+        if adjective == "herbaceous" and nouns and all(n in {"herb", "grass or grass-like plant"} for n in nouns):
+            adjective = ""  # "herbaceous herb" says nothing extra
+        if adjective == "woody" and nouns and all(n in {"shrub", "tree"} for n in nouns):
+            adjective = ""  # shrubs and trees are woody by definition
+        descriptor = " ".join(part for part in [adjective, _join_or(nouns) or "plant"] if part)
+        common = found.get("common_name")
+        known_as = Markup(", commonly known as %s,") % common if common and common != found["canonical_name"] else ""
+        sentences.append(Markup("%s%s is %s%s.") % (name, known_as, _with_article(descriptor), in_family))
+
+        lifespans = [_LIFESPAN_WORDS[v] for v in _trait_values(found.get("lifespan_final")) if v in _LIFESPAN_WORDS]
+        habitat = str(found.get("habitat_final") or "").strip().lower()
+        aquatic = str(found.get("aquatic_type") or "").strip().lower().replace("_", "-")
+        if habitat == "terrestrial":
+            grows = "grows on land"
+        elif habitat in {"freshwater", "marine"}:
+            water = "fresh water" if habitat == "freshwater" else "the sea"
+            grows = f"grows in {water}" + (f" as {_with_article(aquatic)} aquatic plant" if aquatic in _AQUATIC_TYPES else "")
+        else:
+            grows = ""
+        if lifespans and grows:
+            sentences.append(f"It is {_join_or(lifespans)} and {grows}.")
+        elif lifespans:
+            sentences.append(f"It is {_join_or(lifespans)}.")
+        elif grows:
+            sentences.append(f"It {grows}.")
+
+    if jurisdiction_count:
+        places = "jurisdiction" if jurisdiction_count == 1 else "jurisdictions"
+        sentences.append(f"It is listed as a regulated plant in {jurisdiction_count:,} {places} in this database.")
+    else:
+        sentences.append("It has no current regulations in this database.")
+
+    if other_common_names:
+        shown = other_common_names[:5]
+        more = len(other_common_names) - len(shown)
+        tail = f", among {more} other common names" if more > 0 else ""
+        sentences.append(f"It is also called {_join_and(shown)}{tail}.")
+    if synonyms:
+        names = [Markup("<em>%s</em>") % s for s in synonyms[:3]]
+        shown = names[0] if len(names) == 1 else Markup(", ").join(names[:-1]) + Markup(" and ") + names[-1]
+        if len(synonyms) == 1:
+            sentences.append(Markup("It is also published under the scientific name %s.") % shown)
+        else:
+            sentences.append(Markup("Scientific synonyms include %s.") % shown)
+
+    return Markup(" ").join(Markup(s) if isinstance(s, Markup) else s for s in sentences)
+
+
+def _initial_species_photos(found: dict) -> list:
+    """The GBIF gallery, fetched while rendering the page so the photographs are
+    in the HTML for search engines. Short timeout and never raises: on a slow or
+    failed GBIF call the page renders without them and the page JS tries again."""
+    if not current_app.config.get("GBIF_PHOTOS_ENABLED", True) or not found.get("taxon_id"):
+        return []
+    photos = fetch_species_photos(
+        found.get("taxon_id"),
+        checklist_key=current_app.config.get("GBIF_TAXON_CHECKLIST_KEY"),
+        base_url=current_app.config.get("GBIF_API_BASE_URL"),
+        timeout_seconds=min(3, int(current_app.config.get("GBIF_API_TIMEOUT_SECONDS", 6))),
+        limit=current_app.config.get("GBIF_PHOTO_LIMIT", 6),
+        cache_ttl_seconds=current_app.config.get("GBIF_PHOTO_CACHE_TTL_SECONDS", 86400),
+        user_agent=current_app.config.get("GBIF_API_USER_AGENT"),
+    )
+    exact = found.get("taxon_match") in {"exact", "variant"}
+    label = found["canonical_name"]
+    if exact and found.get("common_name") and found["common_name"] != label:
+        label = f"{label} ({found['common_name']})"
+    for photo in photos:
+        if exact:
+            photo["alt"] = f"{label}, photographed by {photo.get('creator') or 'a GBIF contributor'}"
+        else:
+            # Genus- or parent-level match: the photo shows a related plant.
+            photo["alt"] = f"A plant related to {found['canonical_name']}, via GBIF"
+    return photos
+
+
+def _species_breadcrumb_data(found: dict, canonical_url: str) -> dict:
+    site_url = current_app.config["SITE_URL"]
+    trail = [
+        ("Home", f"{site_url}{url_for('home.index')}"),
+        ("Species", f"{site_url}{url_for('species.index')}"),
+        (found["canonical_name"], canonical_url),
+    ]
+    return {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": i, "name": name, "item": url}
+            for i, (name, url) in enumerate(trail, start=1)
+        ],
+    }
 
 
 def _species_structured_data(found: dict, synonyms: list, canonical_url: str) -> dict:
