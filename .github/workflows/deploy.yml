@@ -19,7 +19,7 @@ jobs:
       RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
     steps:
       - name: Check out repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Deploy web service
         run: railway up --service 343fd196-9d5b-40ec-ab94-643374d7eab9 --ci

@@ -1,6 +1,7 @@
 # __init__.py
 from flask import Flask, request
 from flask_wtf.csrf import CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
 from app.config import Config
 from app.utils.data_manager import DataManager
 from flask_limiter import Limiter
@@ -22,6 +23,11 @@ __all__ = ['csrf', 'limiter', 'recaptcha', 'create_app']
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
+
+    # Railway's edge proxy is the single hop in front of the app. Trust its
+    # X-Forwarded-For / X-Forwarded-Proto so redirects stay on https and the
+    # rate limiter sees each visitor's IP rather than the proxy's.
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
     # reCAPTCHA configuration
     app.config['RECAPTCHA_SITE_KEY'] = app.config.get('RECAPTCHA_SITE_KEY')
