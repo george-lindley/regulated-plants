@@ -4,6 +4,7 @@
 :root {
    /* Primary Colors */
    --unu-blue: #15234A;
+   --unu-blue-hover: #22356b;
    --black: #000000;
    --white: #ffffff;
    
@@ -78,8 +79,8 @@ table.dataTable tbody td a:hover,
    ======================================== */
 .btn-primary {
    padding: 0.75rem 1.5rem;
-   background-color: var(--black);
-   border-color: var(--black);
+   background-color: var(--unu-blue);
+   border-color: var(--unu-blue);
    color: var(--white);
    transition: all 0.2s ease;
    box-shadow: none !important;
@@ -87,8 +88,8 @@ table.dataTable tbody td a:hover,
 }
 
 .btn-primary:hover {
-   background-color: var(--hover-dark);
-   border-color: var(--hover-dark);
+   background-color: var(--unu-blue-hover);
+   border-color: var(--unu-blue-hover);
    color: var(--white);
    box-shadow: none !important;
    text-decoration: none !important;
@@ -108,8 +109,8 @@ table.dataTable tbody td a:hover,
 .btn-outline-dark {
    padding: 0.75rem 1.5rem;
    background-color: var(--white);
-   border-color: var(--black);
-   color: var(--black);
+   border-color: var(--unu-blue);
+   color: var(--unu-blue);
    transition: all 0.2s ease;
    box-shadow: none !important;
    text-decoration: none !important;
@@ -118,8 +119,8 @@ table.dataTable tbody td a:hover,
 .btn-outline-dark:hover,
 .btn-outline-dark:focus,
 .btn-outline-dark:active {
-   background-color: var(--black) !important;
-   border-color: var(--black) !important;
+   background-color: var(--unu-blue) !important;
+   border-color: var(--unu-blue) !important;
    color: var(--white) !important;
    box-shadow: none !important;
    outline: none !important;

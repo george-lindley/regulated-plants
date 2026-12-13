@@ -64,7 +64,7 @@
  }
  
  .blog-tag.active {
-    background-color: black;
+    background-color: var(--unu-blue);
     color: white;
  }
  
