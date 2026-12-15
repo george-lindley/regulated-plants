@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Enterprise Docs - Regulated Plants Database{% endblock %}
+{% block title %}API Documentation - Regulated Plants Database{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/api.css') }}">
@@ -7,20 +7,18 @@
 {% endblock %}
 
 {% block content %}
-<h1 class="page-title">Enterprise Documentation</h1>
-<p class="lead mb-4">OpenAPI documentation for enterprise marketplace and compliance integrations.</p>
+<h1 class="page-title">API Documentation</h1>
+<p class="lead mb-4">Technical reference for the Regulated Plants API.</p>
 <section class="api-access-panel mb-4">
     <p>
-        These docs are for enterprise developers integrating regulated-plant checks
-        into checkout, catalog review, fulfillment, or internal compliance systems.
         Use <strong>Authorize</strong> with an issued bearer token before trying protected endpoints.
-        Enterprise use is subject to the <a href="{{ url_for('api_page.terms') }}">API Terms</a>.
+        To ask for one, see <a href="{{ url_for('api_page.api_index') }}">API access</a>.
+        Use is subject to the <a href="{{ url_for('api_page.terms') }}">API terms</a>.
     </p>
     <p class="mb-0">
-        For compliance checks, send a plant name plus a destination country and region,
-        such as <code>United States</code> and <code>California</code>. Exact
-        <code>jurisdiction_uid</code> values are optional advanced identifiers returned
-        by the API.
+        Send a plant name plus a country and region, such as <code>United States</code> and
+        <code>California</code>. Exact <code>jurisdiction_uid</code> values are optional
+        identifiers returned by the API.
     </p>
 </section>
 <div id="swagger-ui"></div>

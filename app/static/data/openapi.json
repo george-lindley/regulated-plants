@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Regulated Plants Enterprise API",
-    "summary": "Enterprise regulatory lookup API for plant ecommerce and catalog workflows.",
-    "description": "The Regulated Plants Enterprise API reports whether a matched plant species has a regulation record in a requested jurisdiction. The API is intentionally conservative: it reports dataset records and authority details, but does not provide legal advice and does not say a plant is legally allowed, banned, or prohibited to buy.",
+    "title": "Regulated Plants API",
+    "summary": "Lookup API for plant regulation records by jurisdiction.",
+    "description": "The Regulated Plants API reports whether a matched plant species has a regulation record in a requested jurisdiction. The API is intentionally conservative: it reports dataset records and authority details, but does not provide legal advice and does not say a plant is legally allowed, banned, or prohibited.",
     "version": "1.0.0",
     "contact": {
       "name": "Regulated Plants"
@@ -18,7 +18,7 @@
   "tags": [
     {
       "name": "Regulatory checks",
-      "description": "Decision-oriented plant regulation checks for a destination jurisdiction."
+      "description": "Plant regulation checks for a jurisdiction."
     },
     {
       "name": "Plant matching",
@@ -39,7 +39,7 @@
         "tags": ["Regulatory checks"],
         "operationId": "getRegulatoryCheck",
         "summary": "Check whether a plant is regulated in a jurisdiction",
-        "description": "Checks the current dataset for regulation records matching a plant name and destination jurisdiction. Most clients should send `plant_query` plus `country` and `region` using ordinary names or ISO codes, such as `United States` and `California`. If the plant name is ambiguous or misspelled beyond a safe confidence threshold, the API returns suggestions instead of making a decision.",
+        "description": "Checks the current dataset for regulation records matching a plant name and jurisdiction. Most clients should send `plant_query` plus `country` and `region` using ordinary names or ISO codes, such as `United States` and `California`. If the plant name is ambiguous or misspelled beyond a safe confidence threshold, the API returns suggestions instead of making a decision.",
         "security": [
           {
             "BearerAuth": []
@@ -132,7 +132,7 @@
         "tags": ["Regulatory checks"],
         "operationId": "postRegulatoryCheck",
         "summary": "Check whether a plant is regulated in a jurisdiction",
-        "description": "POST form of the regulatory check endpoint. This is the preferred integration shape for ecommerce checkout and catalog workflows. Send `ship_to.country` and `ship_to.region` as ordinary names or ISO codes; `jurisdiction_uid` is only needed for integrations that have already stored the exact dataset identifier.",
+        "description": "POST form of the regulatory check endpoint. Send `ship_to.country` and `ship_to.region` as ordinary names or ISO codes; `jurisdiction_uid` is only needed for integrations that have already stored the exact dataset identifier.",
         "security": [
           {
             "BearerAuth": []
@@ -838,7 +838,7 @@
         "value": {
           "status": "regulated",
           "regulated": true,
-          "message": "Cortaderia jubata is regulated in California, United States. Review the authority details before sale or shipment.",
+          "message": "Cortaderia jubata is regulated in California, United States. Review the authority details for the full requirements.",
           "matched_plant": {
             "species_id": "RP000487",
             "gbif_taxon_id": "YHTW",

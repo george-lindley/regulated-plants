@@ -44,9 +44,6 @@
                         <a class="nav-link" href="{{ url_for('method.index') }}">Method</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('api_page.api_index') }}">Enterprise</a>
-                    </li>
-                    <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('auth.signup', next=request.full_path if request.query_string else request.path) }}">Researchers</a>
                     </li>
                     <li class="nav-item">
@@ -103,7 +100,7 @@
                     <p class="mb-1">
                         © 2026 Regulated Plants Database ·
                         <span class="text-nowrap"><a href="{{ url_for('home.privacy') }}">Privacy</a> ·
-                        <a href="{{ url_for('api_page.terms') }}">Terms</a></span>
+                        <a href="{{ url_for('api_page.api_index') }}">API access</a></span>
                     </p>
                     {% include "partials/footer_release.html" %}
                     <p class="footer-license mb-0">

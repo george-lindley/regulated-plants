@@ -155,7 +155,6 @@
     window.MAP_CONFIG = window.MAP_CONFIG || {};
     window.MAP_CONFIG.geojsonPath = "{{ geojson_path }}";
     window.MAP_CONFIG.dataVersion = {{ data_version|tojson }};
-    window.MAP_CONFIG.enterpriseAccessUrl = {{ url_for('api_page.api_index')|tojson }};
     window.MAP_CONFIG.oozrBaseUrl = "{{ oozr_base_url }}";
     window.MAP_CONFIG.oozrProjectSlug = "{{ oozr_project_slug }}";
     window.MAP_CONFIG.oozrMetricsEnabled = {{ 'true' if oozr_metrics_enabled else 'false' }};

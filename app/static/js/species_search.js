@@ -255,7 +255,6 @@ document.addEventListener('DOMContentLoaded', function () {
     function renderAnonymousRegulationSummary(statesList, jurisdictionCount) {
         const loginBase = statesList.dataset.researcherLoginUrl || '/auth/signup';
         const loginUrl = `${loginBase}?next=${encodeURIComponent(location.pathname)}`;
-        const apiRequestUrl = statesList.dataset.apiRequestUrl || '/api';
 
         if (!jurisdictionCount) {
             statesList.innerHTML = `
@@ -271,8 +270,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <h5 class="mb-2">Regulated in ${formatJurisdictionCount(jurisdictionCount)}</h5>
                 <p class="mb-0">
                     Detailed website jurisdiction lists are available through Research Access.
-                    <a href="${loginUrl}">Request research access</a>. Enterprise teams can
-                    <a href="${apiRequestUrl}">request enterprise access</a> for automated compliance checks.
+                    <a href="${loginUrl}">Request research access</a>.
                 </p>
             </div>
         `;

@@ -1089,7 +1089,7 @@ table.dataTable tbody tr:hover {
    font-weight: 600;
 }
 
-/* Document look without the contents rail (Enterprise, Researchers). */
+/* Document look without the contents rail (API access, Researchers). */
 .doc-body--single {
    margin-top: 2rem;
 }

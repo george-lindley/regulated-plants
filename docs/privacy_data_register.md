@@ -1,7 +1,7 @@
 # Regulated Plants Privacy Data Register
 
 This register summarizes personal data handled by the Regulated Plants web app
-and related Enterprise API administration. It should be reviewed with the UNU
+and related API administration. It should be reviewed with the UNU
 PDP Policy and Legal Office before the public beta is treated as production.
 
 ## Researcher Website Access
@@ -32,7 +32,7 @@ Notes:
 | Message | Respond to enquiry or process correction/request | Project contact recipients | Email delivery and mailbox | While needed for response, support, or audit |
 | Data release name | Identify the database version for corrections | Project contact recipients | Email delivery and mailbox | While needed for response, support, or audit |
 
-## Enterprise API Access
+## API Access
 
 | Data | Purpose | Access | Storage | Retention |
 | --- | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ Notes:
 | API key prefix | Identify key without storing raw secret | API admins | API key database | While API access is active or audit is needed |
 | API key hash | Authenticate API key | System only | API key database | Until key is deleted or rotated |
 | Plan, quota, status | API entitlement and revocation | API admins | API key database | While API access is active or audit is needed |
-| Endpoint, method, status code, timestamp | Usage, support, security, future billing | API admins | API usage database | While needed for usage administration, audit, or billing |
+| Endpoint, method, status code, timestamp | Usage, support, security | API admins | API usage database | While needed for usage administration, or audit |
 
 Notes:
 - Raw API keys are shown once and are not stored.

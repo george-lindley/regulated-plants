@@ -1,21 +1,21 @@
 # Regulated Plants Database (Web App)
 
-**An environmental compliance analytics platform**
+**A global research database of regulated invasive plants**
 
-> Business & policy analytics system for exploring regulated invasive plant species across jurisdictions. This repository contains the analytics delivery layer (web application + REST endpoints). The full global dataset and ingestion pipeline are maintained separately to ensure proper data governance; a California-only sample dataset is included here to enable reproducible local analysis and development.
+> Research database for exploring regulated invasive plant species across jurisdictions. This repository contains the web application (site + REST endpoints). The full global dataset and ingestion pipeline are maintained separately to ensure proper data governance; a California-only sample dataset is included here to enable reproducible local analysis and development.
 
 ![Website screenshot](./app/static/img/homepage_screenshot.png)
 
-## Analytics context
+## Context
 
-Environmental compliance depends on knowing which plant species are regulated, where, and to what extent.
+Invasive plant research and policy depend on knowing which plant species are regulated, where, and to what extent.
 In practice, this information is fragmented across government sources, published in inconsistent formats, and difficult to compare across regions.
 
-This project transforms raw regulatory lists into decision-ready intelligence by:
+This project transforms raw regulatory lists into a comparable dataset by:
 - Normalising jurisdictional and taxonomic data
 - Designing interpretable regulatory intensity metrics
 - Delivering geospatial and species-centric analytical views
-- Supporting downstream use cases such as compliance screening and policy benchmarking
+- Supporting downstream use cases such as policy comparison and invasion research
 
 ---
 
@@ -91,7 +91,7 @@ Copy `.env.example` to `.env` (or export variables another way) and set:
 | `GBIF_PHOTOS_ENABLED` | Show the GBIF photo gallery on the species page (`1`/`0`, default `1`) |
 | `GBIF_API_BASE_URL` | GBIF API base URL (default `https://api.gbif.org/v1`) |
 | `GBIF_API_TIMEOUT_SECONDS` | Timeout for GBIF API calls (default `8`) |
-| `GBIF_CONTACT_EMAIL` | Address GBIF can use to reach the maintainers (default `lindley@menacon.com`) |
+| `GBIF_CONTACT_EMAIL` | Address GBIF can use to reach the maintainers (default blank: only the site URL is sent) |
 | `GBIF_API_USER_AGENT` | Full override of the contact string sent to GBIF. GBIF asks integrators to include a URL or email so they can get in touch about problem traffic. Defaults to `regulated-plants-app/1.0 (+BASE_URL; mailto:GBIF_CONTACT_EMAIL)` |
 | `GBIF_PHOTO_LIMIT` | Photos per species (default `5`, which fills the gallery layout exactly) |
 | `GBIF_PHOTO_CACHE_TTL_SECONDS` | In-process cache lifetime for photo lookups (default `86400`) |
@@ -187,7 +187,7 @@ Current routes include:
 - `/species/api/search`
 - `/species/api/weed-states/by-key/<usage_key>`
 
-A separate stricter external compliance API (US-focused, versioned, partner-facing) is planned as a distinct surface.
+A separate versioned API is served by the data service; access is arranged on request.
 
 ## Deployment
 1. Set environment variables for production.

@@ -140,7 +140,7 @@
 <!-- Contact Section -->
 <section class="doc-section" id="contact">
     <h2>Contact Us</h2>
-    <p>Have questions, suggestions, corrections, or an Enterprise access request? Get in touch with our team.</p>
+    <p>Have questions, suggestions, corrections, or a request for API access? Get in touch with our team.</p>
     
     <div class="row mt-4">
         <div class="col-md-8">
@@ -160,7 +160,7 @@
                     <label for="subject" class="form-label">Subject</label>
                     <select class="form-select" id="subject" name="subject">
                         <option value="general" {% if contact_subject == "general" %}selected{% endif %}>General Inquiry</option>
-                        <option value="api_access" {% if contact_subject == "api_access" %}selected{% endif %}>Enterprise Access Request</option>
+                        <option value="api_access" {% if contact_subject == "api_access" %}selected{% endif %}>API Access Request</option>
                         <option value="data" {% if contact_subject == "data" %}selected{% endif %}>Data Correction</option>
                         <option value="collaboration" {% if contact_subject == "collaboration" %}selected{% endif %}>Collaboration Request</option>
                         <option value="other" {% if contact_subject == "other" %}selected{% endif %}>Other</option>

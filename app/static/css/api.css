@@ -11,7 +11,7 @@
    margin-top: 1.25rem;
 }
 
-/* Enterprise page: plain sections, no boxes (hairline rules only between them). */
+/* API page: plain sections, no boxes (hairline rules only between them). */
 .api-code {
    max-width: 40rem;
    margin: 0 0 1.5rem;

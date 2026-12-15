@@ -105,8 +105,7 @@
             <h2 id="regulationHeading">Regulation summary</h2>
             <div id="statesList"
                  class="list-group"
-                 data-researcher-login-url="{{ url_for('auth.signup') }}"
-                 data-api-request-url="{{ url_for('about.index', subject='api_access') }}#contact">
+                 data-researcher-login-url="{{ url_for('auth.signup') }}">
                 {% if species %}
                 <div class="list-group-item species-access-summary">
                     {% if jurisdiction_count %}

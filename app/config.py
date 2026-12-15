@@ -70,9 +70,9 @@ class Config:
    GBIF_TAXON_CHECKLIST_KEY = os.getenv('GBIF_TAXON_CHECKLIST_KEY', '7ddf754f-d193-4cc9-b351-99906754a03b').strip()
    # GBIF asks integrators to put a contact URL or email in the User-Agent so they
    # can reach us about problem traffic rather than just blocking the app. Kept
-   # separate from CONTACT_EMAIL (the contact-form recipient) so the address is
-   # always present, even where mail is unconfigured.
-   GBIF_CONTACT_EMAIL = os.getenv('GBIF_CONTACT_EMAIL', 'lindley@menacon.com')
+   # separate from CONTACT_EMAIL (the contact-form recipient). When blank, the site URL
+   # alone identifies us.
+   GBIF_CONTACT_EMAIL = os.getenv('GBIF_CONTACT_EMAIL', '')
    GBIF_API_USER_AGENT = os.getenv('GBIF_API_USER_AGENT') or (
       f"regulated-plants-app/1.0 (+{BASE_URL}"
       + (f"; mailto:{GBIF_CONTACT_EMAIL}" if GBIF_CONTACT_EMAIL else "")

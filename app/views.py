@@ -73,11 +73,10 @@ def _release_contact_label() -> str:
     return version
 
 
-def _enterprise_contact_message() -> str:
+def _api_access_contact_message() -> str:
     return (
-        "I would like to request Enterprise access for automated plant compliance checks.\n\n"
+        "I would like to request access to the Regulated Plants API.\n\n"
         "Organization:\n"
-        "Commercial workflow or platform:\n"
         "Intended use case:\n"
         "Expected request volume:"
     )
@@ -903,7 +902,7 @@ def api_index():
 
 def _without_source_urls(value):
     """Drop every ``source_url`` key, recursively. Source URLs are not published on
-    the website (anti-scraping); paying API users still get them from the API itself."""
+    the website (anti-scraping); API users still get them from the API itself."""
     if isinstance(value, dict):
         return {k: _without_source_urls(v) for k, v in value.items() if k != "source_url"}
     if isinstance(value, list):
@@ -1022,7 +1021,7 @@ def index():
 
     contact_message = ""
     contact_form_defaults = {
-        "api_access": _enterprise_contact_message(),
+        "api_access": _api_access_contact_message(),
         "data": _data_correction_contact_message(),
     }
     if contact_subject == "api_access":
@@ -1063,7 +1062,7 @@ def contact():
         "general": "General Inquiry",
         "data": "Data Correction Request",
         "collaboration": "Collaboration Request",
-        "api_access": "Enterprise Access Request",
+        "api_access": "API Access Request",
         "other": "Other Inquiry",
     }
     email_subject = f"[Regulated Plants] {subject_map.get(subject_type, 'Contact Form')}"
