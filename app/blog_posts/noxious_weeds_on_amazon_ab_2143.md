@@ -3,7 +3,7 @@ title: "Noxious weeds on Amazon: What California’s new law changes"
 date: 2026-12-23
 author: Publishing team
 tags: ["regulations", "weed", "biosecurity", "united states", "online trade"]
-image: regulated_plants_logo.jpeg
+image: restricted_parcel_ab_2143.png
 excerpt: "Plants listed as noxious weeds in U.S. states were still on offer online, according to an assessment using the Regulated Plants Database. California’s AB 2143 puts responsibility on marketplaces to prevent prohibited sales and shipments to California addresses."
 ---
 Plants listed as noxious weeds in U.S. states were still on offer online, according to an assessment using the Regulated Plants Database. California’s AB 2143 puts responsibility on marketplaces to prevent prohibited sales and shipments to California addresses.
